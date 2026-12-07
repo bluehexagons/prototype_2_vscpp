@@ -1,6 +1,9 @@
-#include <iostream>
-#include <string>
+#include <charconv>
 #include <format>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <system_error>
 #include <vector>
 
 using std::endl;
@@ -9,43 +12,27 @@ using std::vector;
 
 using Number = long long;
 
-template <typename T>
-bool from_string(const std::string& str, T& value) {
-    auto [_p, ec] = std::from_chars(str.data(), str.data() + str.size(), value);
-
-    return ec == std::errc();
-}
-
-template <typename T>
-bool prompt_string(T& value) {
-    string userInput;
-
-    std::getline(std::cin, userInput);
-
-    return from_string(userInput, value);
-}
-
 void findFactors(Number n) {
-    // Use trial division to find factors
-    Number upper = n + 1;
-
-    for (Number i = 1; i < upper; i++) {
+    for (Number i = 1; i <= n / i; i++) {
         if (n % i == 0) {
-            std::cout << std::format("{} {} ", i, n / i);
-            upper = n / i;
+            const Number pairedFactor = n / i;
+            std::cout << std::format("{} ", i);
+            if (pairedFactor != i) {
+                std::cout << std::format("{} ", pairedFactor);
+            }
         }
     }
 }
 
 void sieveOfEratosthenes(Number n) {
-    vector<bool> flags(n);
+    vector<bool> flags(n + 1);
 
-    for (Number i = 2; i < n; i++) {
+    for (Number i = 2; i <= n; i++) {
         if (flags[i]) continue;
 
         std::cout << std::format("{} ", i);
 
-        for (Number j = i + i; j < n; j += i) {
+        for (Number j = i + i; j <= n; j += i) {
             flags[j] = true;
         }
     }
@@ -53,10 +40,19 @@ void sieveOfEratosthenes(Number n) {
 
 int main() {
     while (true) {
-        std::cout << std::format("Enter a number up to {}:", std::numeric_limits<long long>::max()) << endl;
-        Number val = 0;
+        std::cout << std::format("Enter a number up to {} (0 to exit):", std::numeric_limits<Number>::max()) << endl;
+        string input;
+        if (!std::getline(std::cin, input)) {
+            return 0;
+        }
 
-        prompt_string(val);
+        Number val = 0;
+        const char* end = input.data() + input.size();
+        const auto [parsedEnd, error] = std::from_chars(input.data(), end, val);
+        if (error != std::errc() || parsedEnd != end || val < 0) {
+            std::cout << "Enter a non-negative integer in range.\n";
+            continue;
+        }
 
         if (val == 0) {
             std::cout << "Exiting";
